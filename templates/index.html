@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}A Special Surprise for My Love...{% endblock %}
+
+{% block content %}
+  <section class="hero">
+    <div class="card teaser" id="teaser-card">
+      <div class="ribbon">For {{ recipient_name }} 💖</div>
+      <h1 class="title">I've created something special for you !</h1>
+      <p class="subtitle">Unlock this gift to discover what's in my heart for you today</p>
+
+      <div class="gift-box" id="gift-box" aria-label="Gift box button" role="button" tabindex="0">
+        <div class="lid"></div>
+        <div class="box"></div>
+        <div class="bow"></div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress" id="progress"></div>
+      </div>
+
+      <p class="hint">Tap the gift box 7 times to open your surprise ✨</p>
+
+      <button id="help-btn" class="btn ghost">Need help?</button>
+    </div>
+  </section>
+
+  <!-- Hidden audio elements for preloading -->
+  <audio id="cheer-audio" preload="auto">
+    <source src="{{ url_for('static', filename='audio/cheer.mp3') }}" type="audio/mpeg">
+  </audio>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const box = document.getElementById('gift-box');
+      const progress = document.getElementById('progress');
+      const helpBtn = document.getElementById('help-btn');
+      const cheerAudio = document.getElementById('cheer-audio');
+
+      let clicks = 0;
+      const goal = 7;
+
+      const updateProgress = () => {
+        const p = Math.min(100, Math.floor((clicks / goal) * 100));
+        progress.style.width = p + '%';
+      };
+
+      const wiggle = () => {
+        gsap.fromTo(box, { rotate: -3 }, { rotate: 3, duration: 0.08, yoyo: true, repeat: 7, ease: 'power1.inOut' });
+      };
+
+      const playCelebrationAudio = async () => {
+        try {
+          // Play cheer sound immediately (only cheer, no birthday music)
+          await cheerAudio.play();
+        } catch (e) {
+          console.log('Cheer audio play failed:', e);
+        }
+      };
+
+      const celebrate = () => {
+        try { 
+          window.fireConfettiBurst && window.fireConfettiBurst(); 
+        } catch (e) {}
+        
+        // Play celebration audio (only cheer)
+        playCelebrationAudio();
+        
+        // Redirect to surprise page after delay
+        setTimeout(() => { 
+          window.location.href = '/surprise'; 
+        }, 1200);
+      };
+
+      const handleTap = () => {
+        clicks += 1;
+        wiggle();
+        updateProgress();
+        if (clicks >= goal) {
+          box.setAttribute('aria-disabled', 'true');
+          celebrate();
+        }
+      };
+
+      box.addEventListener('click', handleTap);
+      box.addEventListener('keydown', (e) => { 
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleTap(); 
+        }
+      });
+
+      helpBtn.addEventListener('click', () => {
+        Swal.fire({
+          title: 'How to Unlock Your Surprise',
+          html: 'Tap or press <b>Enter</b> on the gift box <b>7 times</b> to open it, my love!',
+          confirmButtonText: 'I understand 💝',
+          background: 'linear-gradient(135deg, rgba(236, 72, 153, 0.9), rgba(192, 132, 252, 0.9))',
+          color: 'white',
+          confirmButtonColor: '#f472b6',
+          customClass: {
+            popup: 'love-message'
+          }
+        });
+      });
+
+      // Subtle entrance animations
+      gsap.from('.title', { y: 20, opacity: 0, duration: 0.8, ease: 'power2.out' });
+      gsap.from('.subtitle', { y: 20, opacity: 0, duration: 0.8, ease: 'power2.out', delay: 0.15 });
+      gsap.from('.gift-box', { y: 10, opacity: 0, duration: 0.9, ease: 'back.out(1.7)', delay: 0.25 });
+      gsap.from('.progress-wrap', { opacity: 0, duration: 0.6, delay: 0.6 });
+      gsap.from('.hint', { opacity: 0, duration: 0.6, delay: 0.8 });
+    });
+  </script>
+{% endblock %}
